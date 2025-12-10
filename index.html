@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="id">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Demo MFA: Token Kriptografi untuk Anak SD</title>
+    <style>
+         :root {
+            --bg: #443b05;
+            --card: #443b05;
+            --accent: #0b74ff;
+            --ok: #0ea24a;
+            --bad: #e14b4b
+        }
+        
+        * {
+            box-sizing: border-box;
+            font-family: Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial
+        }
+        
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: linear-gradient(180deg, var(--bg), #38045a);
+            padding: 28px;
+            display: flex;
+            align-items: center;
+            justify-content: center
+        }
+        
+        .wrap {
+            width: 920px;
+            max-width: 96%;
+            display: grid;
+            grid-template-columns: 1fr 380px;
+            gap: 20px
+        }
+        
+        .card {
+            background: var(--card);
+            border-radius: 14px;
+            box-shadow: 0 6px 20px rgba(11, 116, 255, 0.06);
+            padding: 20px
+        }
+        
+        h1 {
+            margin: 0 0 12px;
+            font-size: 20px
+        }
+        
+        p.lead {
+            margin: 0 0 16px;
+            color: #425266
+        }
+        
+        .big {
+            font-size: 36px;
+            font-weight: 700;
+            color: var(--accent);
+            line-height: 1
+        }
+        /* left big area */
+        
+        .left .how {
+            display: grid;
+            gap: 8px
+        }
+        
+        .steps {
+            display: flex;
+            gap: 8px;
+            margin-top: 8px
+        }
+        
+        .step {
+            background: #f3f8ff;
+            border-radius: 8px;
+            padding: 10px;
+            flex: 1;
+            text-align: center;
+            font-weight: 600
+        }
+        /* token box */
+        
+        .token-box {
+            margin-top: 12px;
+            padding: 12px;
+            border-radius: 10px;
+            background: #fbfdff;
+            border: 1px dashed #dbeeff
+        }
+        
+        .secret {
+            font-family: monospace;
+            background: #eef6ff;
+            padding: 8px;
+            border-radius: 6px;
+            display: inline-block
+        }
+        
+        button {
+            background: var(--accent);
+            color: #fff;
+            border: 0;
+            padding: 10px 12px;
+            border-radius: 8px;
+            font-weight: 700;
+            cursor: pointer
+        }
+        
+        button.ghost {
+            background: transparent;
+            color: var(--accent);
+            border: 2px solid rgba(11, 116, 255, 0.12)
+        }
+        
+        .muted {
+            color: #6b7a90;
+            font-size: 14px
+        }
+        /* right column: login */
+        
+        form {
+            display: grid;
+            gap: 10px
+        }
+        
+        label {
+            font-weight: 700
+        }
+        
+        input[type=text],
+        input[type=password],
+        input[type=number] {
+            padding: 12px;
+            border-radius: 8px;
+            border: 1px solid #fbfdff
+        }
+        
+        .code {
+            font-family: monospace;
+            font-size: 28px;
+            letter-spacing: 6px;
+            text-align: center;
+            padding: 12px;
+            border-radius: 10px;
+            background: #fbfdff
+        }
+        
+        .status {
+            padding: 10px;
+            border-radius: 8px
+        }
+        
+        .ok {
+            background: rgba(14, 162, 74, 0.12);
+            color: var(--ok)
+        }
+        
+        .err {
+            background: rgba(225, 75, 75, 0.08);
+            color: var(--bad)
+        }
+        
+        footer {
+            font-size: 13px;
+            color: #6b7a90;
+            margin-top: 12px
+        }
+        /* responsive */
+        
+        @media (max-width:880px) {
+            .wrap {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="wrap">
+        <div class="card left">
+            <h1>Enhancing Authentication Security</h1>
+            <p class="lead">Demo sederhana: kita akan pakai <strong>2 langkah</strong> untuk masuk — kata sandi + kode rahasia dari "token". Ini dibuat supaya anak SD bisa paham: password + alat khusus membuat angka rahasia.</p>
+
+            <div class="how">
+                <div style="display:flex;align-items:center;gap:12px">
+                    <div class="big">🔐</div>
+                    <div>
+                        <div style="font-weight:800">Langkah cepat</div>
+                        <div class="muted">1) Daftar token → 2) Token membuat kode yang berubah tiap 30 detik → 3) Pakai kode + password untuk login</div>
+                    </div>
+                </div>
+
+                <div class="steps">
+                    <div class="step">Faktor 1: Password</div>
+                    <div class="step">Faktor 2: Token kripto</div>
+                    <div class="step">Gabungkan & cek</div>
+                </div>
+
+                <div style="margin-top:12px">
+                    <button id="btnRegister">Daftar Token (Buat kunci rahasia)</button>
+                    <button id="btnRemove" class="ghost" style="margin-left:8px">Hapus Token</button>
+                </div>
+
+                <div class="token-box">
+                    <div><b>Secret (rahasia):</b> <span id="secretText" class="secret">Belum terdaftar</span></div>
+                    <div style="margin-top:8px;display:flex;gap:8px;align-items:center">
+                        <div>
+                            <div style="font-size:13px;color:#425266">Kode saat ini (otomatis)</div>
+                            <div id="currentCode" class="code">— — — — — —</div>
+                        </div>
+                        <div style="flex:1">
+                            <div class="muted">Petunjuk singkat untuk anak kelas 6: Bayangkan "secret" seperti kunci kecil. Setiap 30 detik kunci itu membuat 1 angka rahasia. Kamu butuh angka itu dan password untuk masuk.</div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <footer>Catatan: Ini hanya demo edukasi. Sistem nyata menyimpan kunci di server; demo ini menyimpannya di browser saja.</footer>
+        </div>
+
+        <div class="card">
+            <h2>Panel Login (Coba)</h2>
+            <form id="loginForm">
+                <label for="pwd">Password </label>
+                <input id="pwd" type="password" placeholder="Masukkan password" required />
+
+                <label for="code">Masukkan kode dari token</label>
+                <input id="code" type="text" placeholder="Masukkan 6 angka" inputmode="numeric" pattern="\d{6}" required />
+
+                <button type="submit">Login</button>
+
+                <div id="message" class="status" style="display:none"></div>
+            </form>
+
+            <div style="margin-top:12px">
+                <div class="muted">Cara pakai: tekan "Daftar Token" lalu lihat angka di kiri. Coba masukkan angka itu + password</b>.</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ===== Utilities =====
+        function bufToHex(buffer) {
+            return Array.from(new Uint8Array(buffer)).map(b => b.toString(16).padStart(2, '0')).join('');
+        }
+
+        function base64Encode(buffer) {
+            let s = String.fromCharCode.apply(null, new Uint8Array(buffer));
+            return btoa(s);
+        }
+
+        function base64Decode(base64) {
+            const str = atob(base64);
+            const arr = new Uint8Array(str.length);
+            for (let i = 0; i < str.length; i++) arr[i] = str.charCodeAt(i);
+            return arr.buffer;
+        }
+
+        function intTo8ByteArray(num) {
+            const arr = new ArrayBuffer(8);
+            const view = new DataView(arr);
+            // write big endian
+            view.setUint32(4, num >>> 0);
+            view.setUint32(0, Math.floor(num / 4294967296));
+            return arr;
+        }
+
+        async function hmacSha256Sign(key, dataBuffer) {
+            // key: CryptoKey
+            return await crypto.subtle.sign('HMAC', key, dataBuffer);
+        }
+
+        function truncateDigestTo6(digest) {
+            const d = new Uint8Array(digest);
+            const offset = d[d.length - 1] & 0x0f;
+            const code = ((d[offset] & 0x7f) << 24) | ((d[offset + 1] & 0xff) << 16) | ((d[offset + 2] & 0xff) << 8) | (d[offset + 3] & 0xff);
+            return (code % 1000000).toString().padStart(6, '0');
+        }
+
+        // ===== TOTP-like with HMAC-SHA256 =====
+        async function computeCodeFromKeyRaw(keyRawBase64, forTimeMs = Date.now()) {
+            const keyBuf = base64Decode(keyRawBase64);
+            const key = await crypto.subtle.importKey('raw', keyBuf, {
+                name: 'HMAC',
+                hash: 'SHA-256'
+            }, false, ['sign']);
+            const timeStep = 30; // seconds
+            const counter = Math.floor(forTimeMs / 1000 / timeStep);
+            const counterBuf = intTo8ByteArray(counter);
+            const sig = await hmacSha256Sign(key, counterBuf);
+            return truncateDigestTo6(sig);
+        }
+
+        // ===== Storage =====
+        const STORAGE_KEY = 'demo_mfa_secret_v1';
+        async function saveKeyRaw(buffer) {
+            const b64 = base64Encode(buffer);
+            localStorage.setItem(STORAGE_KEY, b64);
+        }
+
+        function loadKeyRaw() {
+            return localStorage.getItem(STORAGE_KEY);
+        }
+
+        function removeKey() {
+            localStorage.removeItem(STORAGE_KEY);
+        }
+
+        // ===== UI =====
+        const btnRegister = document.getElementById('btnRegister');
+        const btnRemove = document.getElementById('btnRemove');
+        const secretText = document.getElementById('secretText');
+        const currentCodeEl = document.getElementById('currentCode');
+        const loginForm = document.getElementById('loginForm');
+        const message = document.getElementById('message');
+        const codeInput = document.getElementById('code');
+
+        async function createAndStoreKey() {
+            // create random 32-byte key
+            const key = await crypto.subtle.generateKey({
+                name: 'HMAC',
+                hash: 'SHA-256',
+                length: 256
+            }, true, ['sign']);
+            const raw = await crypto.subtle.exportKey('raw', key);
+            await saveKeyRaw(raw);
+            return base64Encode(raw);
+        }
+
+        async function updateUIFromStorage() {
+            const key = loadKeyRaw();
+            if (!key) {
+                secretText.textContent = 'Belum terdaftar';
+                currentCodeEl.textContent = '— — — — — —';
+                return;
+            }
+            // show short secret (not full key) for readability
+            secretText.textContent = key.slice(0, 16) + '...';
+        }
+
+        let ticker = null;
+        async function tickCode() {
+            const key = loadKeyRaw();
+            if (!key) {
+                currentCodeEl.textContent = '— — — — — —';
+                return;
+            }
+            const now = Date.now();
+            const code = await computeCodeFromKeyRaw(key, now);
+            currentCodeEl.textContent = code;
+        }
+
+        btnRegister.addEventListener('click', async() => {
+            const existing = loadKeyRaw();
+            if (existing) {
+                if (!confirm('Token sudah ada. Buat token baru menggantikan yang lama?')) return;
+            }
+            const b64 = await createAndStoreKey();
+            secretText.textContent = b64.slice(0, 16) + '...';
+            tickCode();
+            showMessage('Token berhasil didaftarkan. Lihat kode di samping.', 'ok');
+        });
+
+        btnRemove.addEventListener('click', () => {
+            removeKey();
+            updateUIFromStorage();
+            showMessage('Token dihapus dari browser.', 'err');
+        });
+
+        function showMessage(txt, kind) {
+            message.style.display = 'block';
+            message.textContent = txt;
+            message.className = 'status ' + (kind === 'ok' ? 'ok' : 'err');
+            setTimeout(() => {
+                message.style.display = 'none';
+            }, 4500);
+        }
+
+        loginForm.addEventListener('submit', async(e) => {
+            e.preventDefault();
+            const pwd = document.getElementById('pwd').value;
+            const code = codeInput.value.trim();
+            // demo password check
+            if (pwd !== 'informatikaunsil') {
+                if (pwd !== 'kelompok16') {
+                    if (pwd !== 'kelaskripto22') {
+                        showMessage('Password salah :(', 'err');
+                        return;
+                    }
+                }
+            }
+            const key = loadKeyRaw();
+            if (!key) {
+                showMessage('Belum ada token terdaftar. Tekan "Daftar Token" dulu.', 'err');
+                return;
+            }
+            const expected = await computeCodeFromKeyRaw(key, Date.now());
+            if (code === expected) {
+                showMessage('Berhasil masuk! ✅', 'ok');
+            } else {
+                showMessage('Kode token salah. Coba lagi :(', 'err');
+            }
+        });
+
+        // update every second for nice UI; but code changes every 30s
+        updateUIFromStorage();
+        if (ticker) clearInterval(ticker);
+        ticker = setInterval(tickCode, 1000);
+    </script>
+</body>
+
+</html>
